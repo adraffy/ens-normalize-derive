@@ -92,14 +92,14 @@ For each label (after mapping, NFC and emoji tokenizing):
 1. **Fast paths.** All ASCII → `ASCII`. Only emoji → `Emoji`. Emoji are ignored from here on.
 2. **Placement.** No leading combining mark, or combining mark right after an emoji. Fenced characters (apostrophe ’, fraction slash ⁄, katakana middle dot ・, maqaf ־) can't lead, trail, or touch each other.
 3. **Determine the group.** Start from all groups in priority order. For each distinct character, keep only the groups that contain it, and stop once one group remains. The first remaining group is the label's group, which becomes its `type`.
-   - If no group contains the character at all: `disallowed character`.
-   - If some group contains it but none of the remaining ones does: `illegal mixture: <first remaining group> + <first group where the character is primary> "x"`. If that character is a combining mark, the error is `illegal placement: unsupported combining mark: "<base> + <mark>"` instead (new after 1.11.1, same outcome).
+    - If no group contains the character at all: `disallowed character`.
+    - If some group contains it but none of the remaining ones does: `illegal mixture: <first remaining group> + <first group where the character is primary> "x"`. If that character is a combining mark, the error is `illegal placement: unsupported combining mark: "<base> + <mark>"` instead (new after 1.11.1, same outcome).
 4. **Check the group.** Every character must be in that group (same errors as step 3). In groups without a CM whitelist, every combining mark must follow a primary character, and the nonspacing-mark checks apply.
 5. **Whole-script confusable check.** Walk the distinct characters:
-   - A character in exactly one group and in no whole is **unique**: no other group can spell this label, so the check passes.
-   - A **confused** character narrows the candidate groups to the other groups that hold a lookalike of it. These are the groups of its whole's other members, minus its own. If none remain, the check passes.
-   - Anything else (shared non-confusables like digits) must also exist in the candidate group.
-   - If a candidate group contains lookalikes for every confused character and all of the shared ones, the label is rejected: `whole-script confusable: <group>/<other>`.
+    - A character in exactly one group and in no whole is **unique**: no other group can spell this label, so the check passes.
+    - A **confused** character narrows the candidate groups to the other groups that hold a lookalike of it. These are the groups of its whole's other members, minus its own. If none remain, the check passes.
+    - Anything else (shared non-confusables like digits) must also exist in the candidate group.
+    - If a candidate group contains lookalikes for every confused character and all of the shared ones, the label is rejected: `whole-script confusable: <group>/<other>`.
 
 ### Examples
 

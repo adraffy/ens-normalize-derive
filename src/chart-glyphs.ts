@@ -37,7 +37,7 @@ export async function chartGlyphs(file: URL | string, cps: readonly CodePoint[])
 			const items = (await page.getTextContent()).items as TextItem[];
 			const hex = items.filter((x) => /^[0-9A-F]{4,6}$/.test(x.str));
 			const labels = hex.filter((x) => x.height < 9); // grid: under each cell
-			const rows = hex.filter((x) => x.height >= 9 && x.height < 10.5 && !labels.length); // CJK: left of each glyph (page headers are 11)
+			const rows = labels.length ? [] : hex.filter((x) => x.height >= 9 && x.height < 10.5); // CJK: left of each glyph (page headers are 11)
 			const found = [...labels, ...rows].filter((x) => need.has(x.str));
 			if (!found.length) continue;
 			const px = pitch(labels.map((x) => x.transform[4]! + x.width / 2)) ?? DEFAULT_PITCH_X;

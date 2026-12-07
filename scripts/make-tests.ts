@@ -11,8 +11,8 @@
 // Sections:
 //   require   must hold, or this script fails: custom tests, emoji, disallowed chars, disabled emoji
 //   expect    should hold, mismatches are printed for review: mapped/valid rules, fences, CM, properties
-//   record    whatever the spec does: groups, mixtures, wholes, IdnaTestV2, registrations, random names
-//   changes   every registered label whose outcome differs from the baseline release
+//   record    whatever the spec does: groups, mixtures, wholes, IdnaTestV2, random names, and registered
+//             labels (every one whose outcome changed since the baseline release, plus samples)
 
 import {readFileSync, writeFileSync} from 'node:fs';
 import {parseArgs} from 'node:util';
@@ -35,6 +35,9 @@ const PER_TYPE = 200; // registered labels sampled per label type
 const SAMPLE = 5000; // registered labels sampled per outcome (valid / norm / error)
 
 const ref = await loadENSIP15(OUTPUT);
+const specBytes = readFileSync(new URL('spec.json', OUTPUT));
+const nfBytes = readFileSync(new URL('nf.json', OUTPUT));
+const spec = JSON.parse(specBytes.toString());
 const base = await loadENSIP15(new URL(`../baseline/${BASELINE_VERSION}/`, import.meta.url));
 const unicode = UnicodeSpec.fromRelease('current');
 const rules = await loadRules();
@@ -186,7 +189,6 @@ section(
 
 // whole-script confusables: confused characters on their own
 {
-	const spec = await Bun.file(new URL('spec.json', OUTPUT)).json();
 	const names = (spec.wholes as {confused: CodePoint[]}[]).flatMap((w) => sample(w.confused, 3).map((cp) => str(cp)));
 	section('wholes', names, 'record');
 }
@@ -301,10 +303,7 @@ section(
 // ************************************************************
 // write
 
-const specBytes = readFileSync(new URL('spec.json', OUTPUT));
-const nfBytes = readFileSync(new URL('nf.json', OUTPUT));
 const sha256 = (b: Uint8Array) => new Bun.CryptoHasher('sha256').update(b).digest('hex');
-const spec = JSON.parse(specBytes.toString());
 const version = {name: 'version', unicode: spec.unicode, cldr: spec.cldr, spec_hash: sha256(specBytes), nf_hash: sha256(nfBytes)};
 const json = JSON.stringify([version, ...tests], null, '\t');
 

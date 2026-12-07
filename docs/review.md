@@ -8,9 +8,9 @@ Findings, decisions and open questions from porting `ens-normalize.js/derive` an
 - **`spec.json` `unicode`** embeds the download timestamp (`"18.0.0 (2026-11-25T…)"`), so re-downloading identical data changes the spec hash. The version alone would do.
 - **The ENSIP-15 text** doesn't describe the combining mark base rule or the unsupported combining mark message yet ([implementers.md](implementers.md)).
 - **Not applied, your call:**
-  - Modifier letters with no registrations: kana iteration marks ゝゞヽヾ, Arabic small yeh/waw. These are real orthography.
-  - Box and shade characters that are used: ▁▂▃▄▅▆▇█ and ░▒▓ each appear in 14–73 names.
-  - Fencing ‿ (66 names, about 11 would break). It acts as an underscore.
+    - Modifier letters with no registrations: kana iteration marks ゝゞヽヾ, Arabic small yeh/waw. These are real orthography.
+    - Box and shade characters that are used: ▁▂▃▄▅▆▇█ and ░▒▓ each appear in 14–73 names.
+    - Fencing ‿ (66 names, about 11 would break). It acts as an underscore.
 - **Tooling not built yet:** a readable spec diff (per group: characters added and removed, wholes, emoji, mappings) for release notes, and CI running `check`, `bun test`, `typecheck` and the registrations report.
 
 ## Decisions
@@ -72,18 +72,18 @@ Options:
 ## How the rules were rebuilt
 
 - **Disallow rules:** the 8,560-line `chars-disallow` (6,811 entries, mostly a denylist of Common symbols) is now [rules/disallow/](../rules/disallow/), with one file per area and one entry per block, about 2,500 lines.
-  - Blocks that are mostly disallowed are `{block, except}`, so later additions are disallowed automatically.
-  - Duplicates, IDNA no-ops and an unassigned codepoint are gone, and every pre-18 character resolved as before.
-  - Then 422 characters that matched the old conventions but were still valid, and that no valid label used, were disallowed.
+    - Blocks that are mostly disallowed are `{block, except}`, so later additions are disallowed automatically.
+    - Duplicates, IDNA no-ops and an unassigned codepoint are gone, and every pre-18 character resolved as before.
+    - Then 422 characters that matched the old conventions but were still valid, and that no valid label used, were disallowed.
 - **New characters are default-deny.** Anything new in a script used by an unrestricted group is disallowed until reviewed ([unreviewed.ts](../rules/disallow/unreviewed.ts)). This can't break a registration, because nothing new was normalizable before.
 - **Confusables:** [rules/confuse.ts](../rules/confuse.ts) was a hand-edited copy of Unicode 15.0's `confusables.txt` (21,463 lines, 3,289 sets, most of them inert). It's now a set of edits over the live file.
-  - The 15.0 edits were extracted first, and re-applying them to 15.0 reproduces all 2,157 sets exactly.
-  - On 18.0, Unicode's own moves are followed (Cyrillic ӏ is now an l-lookalike).
-  - Ten pairs that Unicode dropped are kept as joins (ç/ҫ, 郎/郞, 隷/隸).
-  - Additions that would break a registered name are split out, mostly restricted-script lookalikes (Coptic, Batak).
-  - Two sets Unicode merged ({ш ⲽ}, {ᩅ ᪀ ᪐}) are restored.
+    - The 15.0 edits were extracted first, and re-applying them to 15.0 reproduces all 2,157 sets exactly.
+    - On 18.0, Unicode's own moves are followed (Cyrillic ӏ is now an l-lookalike).
+    - Ten pairs that Unicode dropped are kept as joins (ç/ҫ, 郎/郞, 隷/隸).
+    - Additions that would break a registered name are split out, mostly restricted-script lookalikes (Coptic, Batak).
+    - Two sets Unicode merged ({ш ⲽ}, {ᩅ ᪀ ᪐}) are restored.
 
-  [output/confusables.txt](../output/confusables.txt) shows every set and what happened to each member.
+    [output/confusables.txt](../output/confusables.txt) shows every set and what happened to each member.
 - **Escapes** are derived from properties ([rules/chars-escape.ts](../rules/chars-escape.ts)). The hand list had missed 32 format characters.
 - **Annotations:** every `0x…, // (c) NAME` in `rules/` is checked against the UCD by `bun run lint`.
 - **Script_Extensions overrides** remove Latin diacritics that leaked into groups without a whitelist (U+0303 in Thai, U+0307 in Hebrew, U+0308 in Hebrew and Armenian).

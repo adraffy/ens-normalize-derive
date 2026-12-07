@@ -1,5 +1,5 @@
 // Derives the ENSIP-15 spec from Unicode data + rules.
-// Port of ens-normalize.js/derive/make.js: same steps, same output, same log lines.
+// Started as a port of ens-normalize.js/derive/make.js: the steps and log lines still follow it.
 //
 // Pipeline:
 //   1. IDNA (UTS-46) gives the initial valid / ignored / mapped sets
@@ -18,7 +18,7 @@ import {createNF, type NF, nfDataFromUnicode} from './nf.ts';
 import type {Rules} from './rules.ts';
 import {describeSelector, resolveRules} from './select.ts';
 import type {UnicodeScript, UnicodeSpec, VersionInfo} from './ucd.ts';
-import {type CodePoint, compareArrays, explodeCp, getOrInsert, groupBy, parseCpSequence, sortedCps} from './utils.ts';
+import {type CodePoint, compareArrays, explodeCp, getOrInsert, groupBy, parseCpSequence, sameArrays, sortedCps} from './utils.ts';
 
 const STOP = 0x2e; // label separator
 const FE0F = 0xfe0f; // emoji style
@@ -72,11 +72,11 @@ export interface DeriveOutput {
 	/** standalone NF data */
 	nf: NFJSON;
 	nfTests: Record<string, [string, string, string][]>;
-	/** for emoji.html */
+	/** output/emoji-info.json (for ens-normalize.js's emoji.html) */
 	emojiInfo: Record<string, unknown>[];
-	/** for chars.html */
+	/** output/names.json (for ens-normalize.js's chars.html) */
 	names: unknown;
-	/** for confuse.html */
+	/** output/confused.json (for ens-normalize.js's confuse.html) */
 	confused: unknown;
 	/** every confusable set with 2+ members in groups, and what happened to each member */
 	confusables: string;
@@ -151,8 +151,6 @@ const versionStr = (x: VersionInfo) => `${x.version} (${x.date})`;
 export interface DeriveOptions {
 	unicode: UnicodeSpec;
 	rules: Rules;
-	/** debugging/migration hook: called with the live sets at a stage */
-	inspect?: (stage: 'disallow', sets: {valid: Set<CodePoint>; mapped: Map<CodePoint, CodePoint[]>; ignored: Set<CodePoint>}) => void;
 	log?: Logger;
 	/** defaults to now */
 	created?: Date;
@@ -160,7 +158,7 @@ export interface DeriveOptions {
 	skipNFTests?: boolean;
 }
 
-export function derive({unicode, rules, log = new Logger(), created = new Date(), skipNFTests, inspect}: DeriveOptions): DeriveOutput {
+export function derive({unicode, rules, log = new Logger(), created = new Date(), skipNFTests}: DeriveOptions): DeriveOutput {
 	const NF = createNF(nfDataFromUnicode(unicode));
 	const IDNA = ensIdnaRules(unicode);
 	const escaped = resolveRules(unicode, rules.charsEscape).cps;
@@ -322,7 +320,7 @@ export function derive({unicode, rules, log = new Logger(), created = new Date()
 	// TODO: check CLDR
 	log.section('Assign Emoji Groups');
 	{
-		const stripFE0F = (s: string) => s.replaceAll('️', '');
+		const stripFE0F = (s: string) => s.replaceAll(String.fromCodePoint(FE0F), '');
 		const map = new Map<string, EmojiInfo>();
 		for (const [k, v] of validEmoji) map.set(stripFE0F(k), v);
 		for (const [k, v] of disabledEmoji) map.set(stripFE0F(k), v);
@@ -343,7 +341,7 @@ export function derive({unicode, rules, log = new Logger(), created = new Date()
 	log.section('Add Mapped Characters');
 	for (const [x, ys] of rules.charsMapped) {
 		const old = mapped.get(x);
-		if (old && !compareArrays(old, ys)) throw new Error(`Duplicate mapped: ${desc.mapped(x, ys)}`);
+		if (old && sameArrays(old, ys)) throw new Error(`Duplicate mapped: ${desc.mapped(x, ys)}`);
 		disallowChar(x);
 		mapped.set(x, ys);
 		log.log(`Add Mapped: ${desc.mapped(x, ys)}`);
@@ -371,7 +369,6 @@ export function derive({unicode, rules, log = new Logger(), created = new Date()
 	// 20221213: this comes after Adds
 	log.section('Remove Disallowed Characters');
 	{
-		inspect?.('disallow', {valid, mapped, ignored});
 		const {byRule, warnings} = resolveRules(unicode, rules.charsDisallowed);
 		for (const w of warnings) log.log(`*** ${w}`);
 		for (const [rule, cps] of byRule) {
@@ -776,8 +773,8 @@ export function derive({unicode, rules, log = new Logger(), created = new Date()
 
 	for (const info of validEmoji.values()) {
 		const {cps} = info;
-		if (compareArrays(cps, NF.nfc(cps))) throw new Error(`Emoji doesn't survive NFC: ${emojiDesc(info)}`);
-		if (compareArrays(cps, NF.nfd(cps))) throw new Error(`Emoji doesn't survive NFD: ${emojiDesc(info)}`);
+		if (!sameArrays(cps, NF.nfc(cps))) throw new Error(`Emoji doesn't survive NFC: ${emojiDesc(info)}`);
+		if (!sameArrays(cps, NF.nfd(cps))) throw new Error(`Emoji doesn't survive NFD: ${emojiDesc(info)}`);
 	}
 	log.checked('Emoji are NF-Safe');
 
