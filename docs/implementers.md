@@ -36,11 +36,11 @@ for (const cp of cps) if (!group.has(cp)) throw mixture(...);   // existing
 if (group has a cm whitelist) return;                            // existing
 // new:
 for (let i = 1, base = cps[0]; i < cps.length; i++) {
-	const cp = cps[i];
-	if (!isCombiningMark(cp)) base = cp;
-	else if (!group.primary.has(base)) {
-		throw new Error(`illegal placement: combining mark on non-${group.name}: "${safeStr([base])} + ${safeStr([cp])}"`);
-	}
+    const cp = cps[i];
+    if (!isCombiningMark(cp)) base = cp;
+    else if (!group.primary.has(base)) {
+        throw new Error(`illegal placement: combining mark on non-${group.name}: "${safeStr([base])} + ${safeStr([cp])}"`);
+    }
 }
 // existing: duplicate/excessive non-spacing marks (on the NFD)
 ```
@@ -65,12 +65,12 @@ The mixture error is thrown in two places. Both need the label's text (`cps` as 
 
 ```ts
 function errorMixture(group, cp, cps) {
-	if (isCombiningMark(cp)) {
-		let i = cps.indexOf(cp); // its first occurrence is where the check failed
-		while (isCombiningMark(cps[--i])); // skip earlier marks on the same base
-		return new Error(`illegal placement: unsupported combining mark: "${safeStr([cps[i]])} + ${safeStr([cp])}"`);
-	}
-	// existing: illegal mixture: GROUP + [OTHER] "x" {HEX}
+    if (isCombiningMark(cp)) {
+        let i = cps.indexOf(cp); // its first occurrence is where the check failed
+        while (isCombiningMark(cps[--i])); // skip earlier marks on the same base
+        return new Error(`illegal placement: unsupported combining mark: "${safeStr([cps[i]])} + ${safeStr([cp])}"`);
+    }
+    // existing: illegal mixture: GROUP + [OTHER] "x" {HEX}
 }
 ```
 

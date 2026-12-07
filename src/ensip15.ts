@@ -272,7 +272,7 @@ export class ENSIP15 {
 					ret.push({cps: this.nf.nfc(chars)});
 					chars = [];
 				}
-				ret.push({cps: ef(emoji), emoji: true});
+				ret.push({cps: ef(emoji.slice()), emoji: true}); // a copy: the trie's arrays are shared
 			} else {
 				const cp = rev.pop()!;
 				if (this.valid.has(cp)) {

@@ -10,7 +10,7 @@
 // A set without decisions whose only ASCII member is X treats X as primary (ASCII is never confusable).
 // Undecided sets follow `defaultAllow` (see derive.ts).
 
-import {type CodePoint, getOrInsert} from './utils.ts';
+import {type CodePoint, getOrInsert, hexCp} from './utils.ts';
 
 export const CONFUSE_TYPE_ALLOW = 'allow';
 export const CONFUSE_TYPE_VALID = 'primary';
@@ -34,7 +34,7 @@ export interface ConfuseSet {
 /** confusables.txt as [prototype, sources] */
 export type Confusables = [CodePoint[], CodePoint[]][];
 
-const hex = (cps: readonly CodePoint[]) => cps.map((cp) => cp.toString(16).toUpperCase()).join(' ');
+const hex = (cps: readonly CodePoint[]) => cps.map(hexCp).join(' ');
 
 /**
  * builds the edited sets (only sets with 2+ members)

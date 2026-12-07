@@ -3,11 +3,11 @@
 // usage:
 //   bun scripts/derive.ts                    # current release (data/releases.json tag "current")
 //   bun scripts/derive.ts --release 17       # another release (tag, unicode version, or #index)
-//   bun scripts/derive.ts --check            # don't write, exit 1 if spec.json/nf.json would change
+//   bun scripts/derive.ts --check            # don't write, exit 1 if any output (except log.txt) would change
 //   bun scripts/derive.ts --out dir/         # write somewhere else
 //   bun scripts/derive.ts --verbose          # echo the log
 //
-// Files are only rewritten when their content (ignoring "created") changes.
+// JSON files are only rewritten when their content (ignoring "created") changes.
 
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {parseArgs} from 'node:util';

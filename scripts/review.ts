@@ -15,11 +15,11 @@ import {chartGlyphs} from '../src/chart-glyphs.ts';
 import {type DeriveOutput, derive} from '../src/derive.ts';
 import {describer} from '../src/describe.ts';
 import {loadLabels} from '../src/labels.ts';
-import {type ReviewBlock, type ReviewChar, renderReviewHTML} from '../src/review-html.ts';
+import {type ReviewBlock, type ReviewChar, type ReviewData, renderReviewHTML} from '../src/review-html.ts';
 import {loadRules} from '../src/rules.ts';
 import {resolveRules} from '../src/select.ts';
 import {UnicodeSpec} from '../src/ucd.ts';
-import {type CodePoint, groupBy, hexCp, sortedCps} from '../src/utils.ts';
+import {type CodePoint, explodeCp, getOrInsert, groupBy, hexCp, sortedCps} from '../src/utils.ts';
 
 const {values: opts} = parseArgs({
 	options: {
@@ -38,7 +38,7 @@ if (!version.startsWith(`${AGE}.`)) {
 
 const base = derive({unicode, rules, skipNFTests: true});
 const open = derive({
-	unicode: UnicodeSpec.fromRelease('current'),
+	unicode: UnicodeSpec.fromRelease('current'), // a fresh copy: derive edits Script_Extensions in place
 	rules: {...rules, charsDisallowed: rules.charsDisallowed.filter((r) => !unreviewed.includes(r as never))},
 	skipNFTests: true,
 });
@@ -47,9 +47,7 @@ function validGroups(out: DeriveOutput): Map<CodePoint, string[]> {
 	const map = new Map<CodePoint, string[]>();
 	for (const g of out.spec.groups) {
 		for (const cp of [...g.primary, ...g.secondary]) {
-			const v = map.get(cp) ?? [];
-			v.push(g.restricted ? `Restricted[${g.name}]` : g.name);
-			map.set(cp, v);
+			getOrInsert(map, cp, () => []).push(g.restricted ? `Restricted[${g.name}]` : g.name);
 		}
 	}
 	return map;
@@ -78,7 +76,7 @@ const line = (cp: CodePoint, groups?: string[]) => `\t${d.comment(cp)}${groups ?
 // ************************************************************
 // reports: behavior defined by text (rules/reports.ts)
 
-const reports: {tr: string; rev: string; prior?: string; status: string; url: string}[] = [];
+const reports: ReviewData['reports'] = [];
 
 {
 	const prior = UnicodeSpec.fromRelease('prior').readReportRevisions();
@@ -173,12 +171,11 @@ async function writeHTML() {
 	const watch = new Set([...pending, ...mappedPending.map(([x]) => x)]);
 	const labels = new Map<CodePoint, {count: number; examples: string[]}>();
 	for (const label of await loadLabels()) {
-		for (const cp of new Set(Array.from(label, (c) => c.codePointAt(0)!))) {
+		for (const cp of new Set(explodeCp(label))) {
 			if (!watch.has(cp)) continue;
-			const v = labels.get(cp) ?? {count: 0, examples: []};
+			const v = getOrInsert(labels, cp, () => ({count: 0, examples: []}));
 			v.count++;
 			if (v.examples.length < 8) v.examples.push(label);
-			labels.set(cp, v);
 		}
 	}
 
@@ -210,7 +207,11 @@ async function writeHTML() {
 		return c;
 	};
 	const blocks = (cps: CodePoint[], fn: (cp: CodePoint) => ReviewChar): ReviewBlock[] =>
-		[...groupBy(cps, (cp) => unicode.requireChar(cp).block)].map(([b, v]) => ({name: b.name, start: hexCp(b.cp0), chars: v.map(fn)}));
+		[...groupBy(cps, (cp) => unicode.requireChar(cp).block)].map(([b, v]) => ({
+			name: b.name,
+			start: hexCp(b.cp0).padStart(4, '0'),
+			chars: v.map(fn),
+		}));
 	// code charts (official glyphs), cached next to the page
 	// and each character's glyph cropped from it
 	const withCharts = async (v: ReviewBlock[]) => {
@@ -283,10 +284,10 @@ async function writeHTML() {
 
 /** the block's code chart from unicode.org, as a path relative to the page (undefined if unavailable) */
 async function downloadChart(start: string): Promise<string | undefined> {
-	const name = `charts/U${start.padStart(4, '0')}.pdf`;
+	const name = `charts/U${start}.pdf`;
 	const file = new URL(name, CACHE);
 	if (!existsSync(file)) {
-		const url = `https://www.unicode.org/Public/${version}/charts/PDF/U${start.padStart(4, '0')}.pdf`;
+		const url = `https://www.unicode.org/Public/${version}/charts/PDF/U${start}.pdf`;
 		const res = await fetch(url);
 		if (!res.ok) {
 			console.log(`*** chart: HTTP ${res.status} ${url}`);

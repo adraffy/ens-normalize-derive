@@ -4,7 +4,7 @@
 //   bun scripts/download-unicode.ts             # latest release
 //   bun scripts/download-unicode.ts 16.0.0      # specific release(s)
 //   bun scripts/download-unicode.ts draft       # the beta in /Public/draft/ (saved under its version)
-//   --force                                     # write version.json even if nothing changed
+//   --force                                     # write version.json even if nothing changed (or some files failed)
 //
 // version.json records the download date; it is only bumped when a file changes.
 
@@ -46,11 +46,16 @@ const FILES: string[][] = [
 
 const BASE = 'https://www.unicode.org/Public';
 
-function resolveUrl(source: string, {major, minor, patch}: Version, draft: boolean): URL {
-	const v3 = `${major}.${minor}.${patch}`;
+function resolveUrl(source: string, version: Version, draft: boolean): URL {
+	const v3 = versionString(version);
 	const bases: Record<string, string> = draft
 		? {SPEC: `${BASE}/draft`, IDNA: `${BASE}/draft/idna`, EMOJI: `${BASE}/draft/emoji`, SECURITY: `${BASE}/draft/security`}
-		: {SPEC: `${BASE}/${v3}`, IDNA: `${BASE}/idna/${v3}`, EMOJI: `${BASE}/emoji/${major}.${minor}`, SECURITY: `${BASE}/security/${v3}`};
+		: {
+				SPEC: `${BASE}/${v3}`,
+				IDNA: `${BASE}/idna/${v3}`,
+				EMOJI: `${BASE}/emoji/${version.major}.${version.minor}`,
+				SECURITY: `${BASE}/security/${v3}`,
+			};
 	return new URL(source.replace(/\{([A-Z]+)\}/g, (_, key) => bases[key] ?? `{${key}}`));
 }
 

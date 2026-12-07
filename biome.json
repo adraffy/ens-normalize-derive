@@ -44,6 +44,13 @@
 			"assist": {
 				"enabled": false
 			}
+		},
+		{
+			"includes": ["**/*.md"],
+			"formatter": {
+				"indentStyle": "space",
+				"indentWidth": 4
+			}
 		}
 	]
 }

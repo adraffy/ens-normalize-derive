@@ -13,12 +13,12 @@ export interface TestCase {
 }
 
 /** runs a name through the reference implementation and records the outcome */
-export function makeTest(ref: ENSIP15, name: string, comment?: string): TestCase {
+export function makeTest(ref: ENSIP15, name: string): TestCase {
 	try {
 		const norm = ref.normalize(name);
-		return {name, ...(norm !== name && {norm}), ...(comment && {comment})};
+		return {name, ...(norm !== name && {norm})};
 	} catch (err) {
-		return {name, error: true, comment: comment ? `${comment}: ${(err as Error).message}` : (err as Error).message};
+		return {name, error: true, comment: (err as Error).message};
 	}
 }
 

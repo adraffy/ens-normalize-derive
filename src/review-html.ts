@@ -30,7 +30,7 @@ export interface ReviewChar {
 
 export interface ReviewBlock {
 	name: string;
-	/** first codepoint of the block (hex), for the chart link */
+	/** first codepoint of the block (hex, 4+ digits), for the chart link */
 	start: string;
 	chars: ReviewChar[];
 	/** characters left out of `chars` (large blocks) */
@@ -64,7 +64,7 @@ export interface ReviewData {
 const ESC: Record<string, string> = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ESC[c]!);
 
-const chartUrl = (start: string) => `https://www.unicode.org/charts/PDF/U${start.padStart(4, '0')}.pdf`;
+const chartUrl = (start: string) => `https://www.unicode.org/charts/PDF/U${start}.pdf`;
 
 function tags(c: ReviewChar): string {
 	const v = [`<span class="tag">${esc(c.gc)}</span>`, `<span class="tag">${esc(c.scripts)}</span>`];
@@ -132,9 +132,7 @@ ${chartView(b)}
 <h2>Mappings enabled by allowing the source <span class="count">${data.mappings.length}</span></h2>
 <p class="note">The source is new in ${esc(data.age)} and maps to characters that are already valid. Allowing the source makes it normalize to the target.</p>
 ${data.mappingCharts.map(chartView).join('\n')}
-<div class="cards">${data.mappings
-				.map((m) => card({...m.char, sample: `→ ${m.targetDisplay}`, nfd: m.char.nfd ? `${m.char.nfd}` : undefined}, 'Mappings', glyphs))
-				.join('\n')}</div>
+<div class="cards">${data.mappings.map((m) => card({...m.char, sample: `→ ${m.targetDisplay}`}, 'Mappings', glyphs)).join('\n')}</div>
 </section>`
 		: '';
 	const other = data.other
@@ -271,7 +269,7 @@ ${other}
 ${emoji}
 </main>
 <script>
-const KEY = 'review-${esc(data.version)}';
+const KEY = ${JSON.stringify(`review-${data.version}`)};
 const cards = [...document.querySelectorAll('.card')];
 const store = {
 	get() { try { return new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch { return new Set(); } },
